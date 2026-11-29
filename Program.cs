@@ -37,7 +37,7 @@ AdventBase[] days2024 = [
     new Day24(),
 ];
 
-AdventBase[] days =
+AdventBase[] days2025 =
 [
     new AoC._2025.Day01(),
     new AoC._2025.Day02(),
@@ -53,13 +53,42 @@ AdventBase[] days =
     new AoC._2025.Day12(),
 ];
 
-var day = days[^1];
-//Console.WriteLine(day.Part2());
-;
-day.RunSafe();
-day.Benchmark();
+AdventBase[] days2026 = [
+    new AoC._2026.Day01(),
+    new AoC._2026.Day02(),
+    new AoC._2026.Day03(),
+    new AoC._2026.Day04(),
+    new AoC._2026.Day05(),
+    new AoC._2026.Day06(),
+    new AoC._2026.Day07(),
+    new AoC._2026.Day08(),
+    new AoC._2026.Day09(),
+    new AoC._2026.Day10(),
+    new AoC._2026.Day11(),
+    new AoC._2026.Day12(),
+];
 
-return;
+var days = days2026;
+
+var day = days[0];
+
+#if DEBUG
+bool wasHotReloaded = false;
+HotReloadHandler.OnHotReload += () => wasHotReloaded = true;
+while (true)
+{
+    day.RunSafe();
+
+    while (!wasHotReloaded)
+    {
+        await Task.Delay(10);
+    }
+    wasHotReloaded = false;
+}
+#endif
+
+//day.Benchmark();
+//return;
 
 var t = new Spectre.Console.Table()
     .AddColumn("Day")
@@ -105,7 +134,6 @@ display.Start(ctx =>
         while (Stopwatch.GetElapsedTime(warmupStart).TotalSeconds < 2)
         {
             d.Part1();
-            d.Part2();
             iterations++;
         }
 
@@ -115,6 +143,14 @@ display.Start(ctx =>
         var p1 = Stopwatch.GetElapsedTime(curr) / iterations;
         t.UpdateCell(d.Day - 1, 3, FormatTime(p1, true));
         ctx.Refresh();
+        
+        iterations = 0;
+        warmupStart = Stopwatch.GetTimestamp();
+        while (Stopwatch.GetElapsedTime(warmupStart).TotalSeconds < 4)
+        {
+            d.Part2();
+            iterations++;
+        }
         
         curr = Stopwatch.GetTimestamp();
         for (int i = 0; i < iterations; i++)
@@ -146,9 +182,15 @@ display.Start(ctx =>
         FormatTimeMs(dayInfos.Select(d => d.Part1).Aggregate(TimeSpan.Zero, (a,b)=>a + b), false));
     t.UpdateCell(totalRowIdx, 4, 
         FormatTimeMs(dayInfos.Select(d => d.Part2).Aggregate(TimeSpan.Zero, (a,b)=>a + b), false));
-    
-    static string FormatTime(TimeSpan t, bool colored) =>
-        @$"{(colored ? GetTimeColor(t) : "[white]")}{t.TotalMicroseconds.ToString(CultureInfo.InvariantCulture)}us[/]";
+
+    static string FormatTime(TimeSpan t, bool colored)
+    {
+        if (t.TotalMilliseconds > 1)
+        {
+            return FormatTimeMs(t, colored);
+        }
+        return @$"{(colored ? GetTimeColor(t) : "[white]")}{t.TotalMicroseconds.ToString(CultureInfo.InvariantCulture)}us[/]";
+    }
     
     static string FormatTimeMs(TimeSpan t, bool colored) =>
         @$"{(colored ? GetTimeColor(t) : "[white]")}{t.TotalMilliseconds.ToString(CultureInfo.InvariantCulture)}ms[/]";

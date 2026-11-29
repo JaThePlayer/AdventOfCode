@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Running;
 using CommunityToolkit.HighPerformance;
@@ -7,10 +8,13 @@ namespace AoC;
 
 [MemoryDiagnoser]
 [SimpleJob]
-public abstract class AdventBase
+public abstract partial class AdventBase
 {
-    public abstract int Year { get; }
-    public abstract int Day { get; }
+    [GeneratedRegex(@"^AoC\._(\d+)\.Day\d+$")]
+    private static partial Regex YearRegex {get;}
+
+    public virtual int Year => int.Parse(YearRegex.Match(GetType().FullName!).Groups[1].ValueSpan);
+    public virtual int Day => int.Parse(GetType().Name.Replace("Day", ""));
 
     private AdventFile? _input, _exampleInput;
 
@@ -70,6 +74,10 @@ public abstract class AdventBase
         {
             Console.WriteLine("Part 1: Not implemented");
         }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Part 1: Failed: {ex}");
+        }
         
         try
         {
@@ -78,6 +86,10 @@ public abstract class AdventBase
         catch (NotImplementedException)
         {
             Console.WriteLine("Part 2: Not implemented");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Part 2: Failed: {ex}");
         }
     }
 }

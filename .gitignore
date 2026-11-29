@@ -4,3 +4,7 @@ obj/
 riderModule.iml
 /_ReSharper.Caches/
 Inputs/
+BenchmarkDotNet.Artifacts/
+AoC.sln.DotSettings.user
+.idea/
+*-ignore.cs
