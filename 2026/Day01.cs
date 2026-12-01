@@ -26,17 +26,29 @@ ParseSplitsNoRef, u8, FastParseInt
 |------- |---------:|---------:|---------:|-------:|-------:|----------:|
 | Part1  | 20.66 us | 0.203 us | 0.189 us | 5.1270 | 0.4272 |  42.07 KB |
 | Part2  | 21.18 us | 0.407 us | 0.380 us | 5.1270 | 0.4272 |  42.07 KB |
+
+(int Number, int Frequency)[]
+| Method | Mean     | Error    | StdDev   | Gen0   | Gen1   | Allocated |
+|------- |---------:|---------:|---------:|-------:|-------:|----------:|
+| Part1  | 16.38 us | 0.147 us | 0.115 us | 2.6245 | 0.0916 |  21.48 KB |
 */
 public class Day01 : AdventBase
 {
     protected override object Part1Impl()
     {
         // 108962172
-        return Input.TextU8Array.ParseSplitsNoRef((byte)'\n', 0, (s, _) => Util.FastParseInt<int>(s))
-            .CountBy(x=>x)
-            .OrderByDescending(x=>x.Value)
+        (int Number, int Frequency)[] frequency = new (int, int)[900];
+
+        var input = Input.TextU8;
+        foreach (var number in input.ParseSplits((byte)'\n', 0, (s, _) => Util.FastParseInt<int>(s)))
+        {
+            ref var el = ref frequency[number - 100];
+            el = (number, el.Frequency + 1);
+        }
+
+        return frequency.OrderByDescending(x=>x.Frequency)
             .Take(3)
-            .Select(kv => kv.Key)
+            .Select(x=>x.Number)
             .Aggregate((a, b) => a * b);
     }
 
