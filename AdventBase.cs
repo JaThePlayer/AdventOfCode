@@ -13,8 +13,31 @@ public abstract partial class AdventBase
     [GeneratedRegex(@"^AoC\._(\d+)\.Day\d+$")]
     private static partial Regex YearRegex {get;}
 
-    public virtual int Year => int.Parse(YearRegex.Match(GetType().FullName!).Groups[1].ValueSpan);
-    public virtual int Day => int.Parse(GetType().Name.Replace("Day", ""));
+    public virtual int Year {get
+        {
+            try
+            {
+                return int.Parse(YearRegex.Match(GetType().FullName!).Groups[1].ValueSpan);
+            } catch
+            {
+                return int.Parse(YearRegex.Match(GetType().BaseType!.FullName!).Groups[1].ValueSpan);
+            }
+            
+        }
+    }
+    public virtual int Day
+    {
+        get
+        {
+            try
+            {
+                return int.Parse(GetType().Name.Replace("Day", ""));
+            } catch
+            {
+                return int.Parse(GetType().BaseType!.Name.Replace("Day", ""));
+            }
+        }
+    }
 
     private AdventFile? _input, _exampleInput;
 
@@ -98,8 +121,9 @@ public sealed class AdventFile(string path)
 {
     private byte[]? _textU8;
     
-    public string Text => field ??= File.ReadAllText(path).ReplaceLineEndings("\n");
-    public ReadOnlySpan<byte> TextU8 => _textU8 ??= Encoding.UTF8.GetBytes(Text);
+    public string Text => field ??= File.ReadAllText(path).ReplaceLineEndings("\n").TrimEnd();
+    public ReadOnlySpan<byte> TextU8 => TextU8Array;
+    public byte[] TextU8Array => _textU8 ??= Encoding.UTF8.GetBytes(Text);
     
     /// <summary>
     /// Creates a 2d map of the input. Dynamically checks the line size, which is uncached for fair benchmarks.
