@@ -15,23 +15,39 @@ namespace AoC._2026;
   [Host]     : .NET 11.0.0 (11.0.26.53018), X64 RyuJIT AVX2
   DefaultJob : .NET 11.0.0 (11.0.26.53018), X64 RyuJIT AVX2
 
-
+Initial
 | Method | Mean     | Error    | StdDev   | Gen0    | Gen1   | Allocated |
 |------- |---------:|---------:|---------:|--------:|-------:|----------:|
 | Part1  | 59.50 us | 0.683 us | 0.639 us | 14.6484 | 3.5400 |  119.9 KB |
 | Part2  | 61.41 us | 1.167 us | 1.476 us | 14.6484 | 3.6011 |  119.9 KB |
+
+ParseSplitsNoRef, u8, FastParseInt
+| Method | Mean     | Error    | StdDev   | Gen0   | Gen1   | Allocated |
+|------- |---------:|---------:|---------:|-------:|-------:|----------:|
+| Part1  | 20.66 us | 0.203 us | 0.189 us | 5.1270 | 0.4272 |  42.07 KB |
+| Part2  | 21.18 us | 0.407 us | 0.380 us | 5.1270 | 0.4272 |  42.07 KB |
 */
 public class Day01 : AdventBase
 {
     protected override object Part1Impl()
     {
         // 108962172
-        return Input.Text.Split("\n").Select(int.Parse).CountBy(x=>x).OrderByDescending(x=>x.Value).Take(3).Select(kv => kv.Key).Aggregate((a, b) => a * b);
+        return Input.TextU8Array.ParseSplitsNoRef((byte)'\n', 0, (s, _) => Util.FastParseInt<int>(s))
+            .CountBy(x=>x)
+            .OrderByDescending(x=>x.Value)
+            .Take(3)
+            .Select(kv => kv.Key)
+            .Aggregate((a, b) => a * b);
     }
 
     protected override object Part2Impl()
     {
         // 7919340
-        return Input.Text.Split("\n").Select(int.Parse).CountBy(x=>x).OrderBy(x=>x.Value).Take(3).Select(kv => kv.Key).Aggregate((a, b) => a * b);
+        return Input.TextU8Array.ParseSplitsNoRef((byte)'\n', 0, (s, _) => Util.FastParseInt<int>(s))
+            .CountBy(x=>x)
+            .OrderBy(x=>x.Value)
+            .Take(3)
+            .Select(kv => kv.Key)
+            .Aggregate((a, b) => a * b);
     }
 }

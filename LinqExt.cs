@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 
@@ -45,6 +46,17 @@ public static class LinqExt
         where TInput : IEquatable<TInput>
     {
         return new SplitParser<TInput, TState, TResult>(input, separator, state, parser);
+    }
+
+    /// <summary>
+    /// Enumerates over all splits in <paramref name="input"/> using the <paramref name="separator"/>,
+    /// and yields the result of calling the <paramref name="parser"/> on each split.
+    /// </summary>
+    public static SplitParserNoRef<TInput, TState, TResult> ParseSplitsNoRef<TInput, TState, TResult>(this TInput[] input, TInput separator, TState state,
+        Func<ReadOnlySpan<TInput>, TState, TResult> parser)
+        where TInput : IEquatable<TInput>
+    {
+        return new SplitParserNoRef<TInput, TState, TResult>(input, separator, state, parser);
     }
 
 
@@ -119,6 +131,52 @@ public static class LinqExt
             _current = default!;
             return false;
         }
+    }
+
+    public struct SplitParserNoRef<TInput, TState, TResult>(
+        TInput[] input,
+        TInput separator,
+        TState state,
+        Func<ReadOnlySpan<TInput>, TState, TResult> parser) : IEnumerable<TResult>, IEnumerator<TResult>
+        where TInput : IEquatable<TInput>
+    {
+        private TInput[] _input = input;
+        private int _idx = 0;
+        private TState _state = state;
+
+        public TResult Current { get; private set; }
+
+        object IEnumerator.Current => Current;
+
+        public void Dispose()
+        {
+        }
+
+        public SplitParserNoRef<TInput, TState, TResult> GetEnumerator() => this;
+
+        public bool MoveNext()
+        {
+            var span = _input.AsSpan(_idx);
+            var nextIdx = span.IndexOf(separator);
+            if (nextIdx != -1)
+            {
+                Current = parser(span[..nextIdx], _state);
+                _idx += nextIdx + 1;
+                return true;
+            }
+
+            Current = default!;
+            return false;
+        }
+
+        public void Reset()
+        {
+            throw new NotImplementedException();
+        }
+
+        IEnumerator<TResult> IEnumerable<TResult>.GetEnumerator() => this;
+
+        IEnumerator IEnumerable.GetEnumerator() => this;
     }
     
     public ref struct SlimSplitEnumerator<T>(ReadOnlySpan<T> input, T separator) : ISpanEnumerator<ReadOnlySpan<T>, SlimSplitEnumerator<T>>
