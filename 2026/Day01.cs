@@ -31,35 +31,64 @@ ParseSplitsNoRef, u8, FastParseInt
 | Method | Mean     | Error    | StdDev   | Gen0   | Gen1   | Allocated |
 |------- |---------:|---------:|---------:|-------:|-------:|----------:|
 | Part1  | 16.38 us | 0.147 us | 0.115 us | 2.6245 | 0.0916 |  21.48 KB |
+
+FastParse3DigitInt + manual splitting over 4 chars.
+| Method | Mean     | Error     | StdDev    | Gen0   | Gen1   | Allocated |
+|------- |---------:|----------:|----------:|-------:|-------:|----------:|
+| Part1  | 5.603 us | 0.0941 us | 0.0835 us | 1.5488 | 0.0381 |  12.69 KB |
+
+
+.Where(x => x.Frequency > 0)
+| Method | Mean     | Error     | StdDev    | Gen0   | Gen1   | Allocated |
+|------- |---------:|----------:|----------:|-------:|-------:|----------:|
+| Part1  | 4.592 us | 0.0755 us | 0.0669 us | 1.0757 | 0.0305 |   8.83 KB |
+| Part2  | 5.366 us | 0.0661 us | 0.0516 us | 1.0757 | 0.0305 |   8.83 KB |
 */
 public class Day01 : AdventBase
 {
     protected override object Part1Impl()
     {
         // 108962172
-        (int Number, int Frequency)[] frequency = new (int, int)[900];
+        (short Number, short Frequency)[] frequency = new (short, short)[900];
 
         var input = Input.TextU8;
-        foreach (var number in input.ParseSplits((byte)'\n', 0, (s, _) => Util.FastParseInt<int>(s)))
+        while (input.Length > 3)
         {
+            var number = Util.FastParse3DigitInt<int>(input);
             ref var el = ref frequency[number - 100];
-            el = (number, el.Frequency + 1);
+            el.Number = (short)number;
+            el.Frequency++;
+            input = input[4..];
         }
 
-        return frequency.OrderByDescending(x=>x.Frequency)
+        return frequency
+            .Where(x => x.Frequency > 0)
+            .OrderByDescending(x => x.Frequency)
             .Take(3)
-            .Select(x=>x.Number)
+            .Select(x => (int)x.Number)
             .Aggregate((a, b) => a * b);
     }
 
     protected override object Part2Impl()
     {
         // 7919340
-        return Input.TextU8Array.ParseSplitsNoRef((byte)'\n', 0, (s, _) => Util.FastParseInt<int>(s))
-            .CountBy(x=>x)
-            .OrderBy(x=>x.Value)
+        (short Number, short Frequency)[] frequency = new (short, short)[900];
+
+        var input = Input.TextU8;
+        while (input.Length > 3)
+        {
+            var number = Util.FastParse3DigitInt<int>(input);
+            ref var el = ref frequency[number - 100];
+            el.Number = (short)number;
+            el.Frequency++;
+            input = input[4..];
+        }
+
+        return frequency
+            .Where(x => x.Frequency > 0)
+            .OrderBy(x => x.Frequency)
             .Take(3)
-            .Select(kv => kv.Key)
+            .Select(x => (int)x.Number)
             .Aggregate((a, b) => a * b);
     }
 }
