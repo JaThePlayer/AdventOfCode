@@ -19,6 +19,12 @@ Part 1: Lookup table
 |------- |-----------:|----------:|----------:|-------:|----------:|
 | Part1  | 705.439 ns | 9.0502 ns | 8.4656 ns | 0.0029 |      24 B |
 | Part2  |   4.614 ns | 0.0846 ns | 0.0750 ns | 0.0029 |      24 B |
+
+Part 1: Distance lookup
+| Method | Mean       | Error     | StdDev    | Gen0   | Allocated |
+|------- |-----------:|----------:|----------:|-------:|----------:|
+| Part1  | 552.068 ns | 5.1879 ns | 4.3321 ns | 0.0029 |      24 B |
+| Part2  |   4.509 ns | 0.0894 ns | 0.0698 ns | 0.0029 |      24 B |
 */
 
 public class Day02 : AdventBase
@@ -44,14 +50,107 @@ public class Day02 : AdventBase
             2, // 'y' (121)
         ];
 
+        ReadOnlySpan<byte> distanceLookup = [
+            // 32 elements per sub-lookup
+            // r -> .
+            4, // 'b'
+            4, 0, 0, 0,
+            3, // 'g' (103)
+            3, 0, 0, 0, 0, 0, 0,
+            1, // 'o' (111)
+            1, 0,
+            6, // 'r' (114)
+            0, 0, 0,
+            5, // 'v' (118)
+            5, 0,
+            2, // 'y' (121)
+            2, 0, 0, 0, 0, 0, 0, 0,
+
+            // o -> .
+            3, // 'b'
+            4, 0, 0, 0,
+            2, // 'g' (103)
+            3, 0, 0, 0, 0, 0, 0,
+            6, // 'o' (111)
+            1, 0,
+            5, // 'r' (114)
+            0, 0, 0,
+            4, // 'v' (118)
+            5, 0,
+            1, // 'y' (121)
+            2, 0, 0, 0, 0, 0, 0, 0,
+
+            // y -> .
+            2, // 'b'
+            4, 0, 0, 0,
+            1, // 'g' (103)
+            3, 0, 0, 0, 0, 0, 0,
+            5, // 'o' (111)
+            1, 0,
+            4, // 'r' (114)
+            0, 0, 0,
+            3, // 'v' (118)
+            5, 0,
+            6, // 'y' (121)
+            2, 0, 0, 0, 0, 0, 0, 0,
+
+            // g -> .
+            1, // 'b'
+            4, 0, 0, 0,
+            6, // 'g' (103)
+            3, 0, 0, 0, 0, 0, 0,
+            4, // 'o' (111)
+            1, 0,
+            3, // 'r' (114)
+            0, 0, 0,
+            2, // 'v' (118)
+            5, 0,
+            5, // 'y' (121)
+            2, 0, 0, 0, 0, 0, 0, 0,
+
+            // b -> .
+            6, // 'b'
+            4, 0, 0, 0,
+            5, // 'g' (103)
+            3, 0, 0, 0, 0, 0, 0,
+            3, // 'o' (111)
+            1, 0,
+            2, // 'r' (114)
+            0, 0, 0,
+            1, // 'v' (118)
+            5, 0,
+            4, // 'y' (121)
+            2, 0, 0, 0, 0, 0, 0, 0,
+
+            // v -> .
+            5, // 'b'
+            4, 0, 0, 0,
+            4, // 'g' (103)
+            3, 0, 0, 0, 0, 0, 0,
+            2, // 'o' (111)
+            1, 0,
+            1, // 'r' (114)
+            0, 0, 0,
+            6, // 'v' (118)
+            5, 0,
+            3, // 'y' (121)
+            2, 0, 0, 0, 0, 0, 0, 0,
+        ];
+
         foreach (var next in Input.TextU8)
         {
-            var nextIdx = indexLookup[next - 'b'];
-            if (nextIdx > currentIdx)
-                distance += nextIdx - currentIdx;
-            else
-                distance += colors.Length + nextIdx - currentIdx;
-            currentIdx = nextIdx;
+            /*
+            Somehow significantly slower desprite 1 less bound check, incredible.
+            var idx = next - 'b' + currentIdx * 32;
+            if ((uint)idx < (uint)(distanceLookup.Length - 1))
+            {
+                distance += distanceLookup[idx];
+                currentIdx = distanceLookup[idx + 1];
+            }
+            */
+            
+            distance += distanceLookup[next - 'b' + currentIdx * 32];
+            currentIdx = indexLookup[next - 'b'];
         }
 
         return distance; // 3798
