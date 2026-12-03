@@ -80,7 +80,7 @@ public static class TwoDimUtils
 
     extension (ReadOnlySpan2D<byte> map)
     {
-        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool SafeCheckEqual(int row, int column, char target)
         {
             unchecked
@@ -94,6 +94,18 @@ public static class TwoDimUtils
             
 
             return map[row, column] == target;
+        }
+    }
+
+    extension (ReadOnlySpan<byte> map)
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool SafeCheckEqual(int x, byte target)
+        {
+            unchecked
+            {
+                return (uint)x < (uint)map.Length && map[x] == target;
+            }
         }
     }
 }

@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using CommunityToolkit.HighPerformance;
 
 namespace AoC._2026;
 
@@ -19,6 +20,12 @@ Part 2: treesPerColumn, use `byte` in all storages
 | Method | Mean     | Error     | StdDev    | Gen0   | Allocated |
 |------- |---------:|----------:|----------:|-------:|----------:|
 | Part2  | 1.171 ms | 0.0021 ms | 0.0019 ms | 1.9531 |  29.09 KB |
+
+// Part 2 micro-opts
+| Method | Mean        | Error    | StdDev   | Gen0   | Allocated |
+|------- |------------:|---------:|---------:|-------:|----------:|
+| Part1  |    10.71 us | 0.156 us | 0.146 us | 0.0458 |     392 B |
+| Part2  | 1,026.87 us | 5.585 us | 4.663 us | 1.9531 |   29778 B |
 */
 public class Day03 : AdventBase
 {
@@ -67,13 +74,8 @@ public class Day03 : AdventBase
         return result;
     }
 
-    protected override object Part2Impl()
+    private void ParsePart2Input(ReadOnlySpan2D<byte> map, List<(byte y, byte x)> trees, List<byte>[] treesPerColumn)
     {
-        var map = Input.Create2DMap();
-        var result = 0;
-
-        List<(byte y, byte x)> trees = new((int)map.Length / 4);
-        List<byte>[] treesPerColumn = new List<byte>[map.Width];
         for (int y = 0; y < map.Height; y++)
         {
             var row = map.GetRowSpan(y)[..^1]; // ^1 as we want to skip the newline char.
@@ -98,26 +100,32 @@ public class Day03 : AdventBase
                 columnInfo.Add((byte)y);
             }
         }
+    }
+
+    protected override object Part2Impl()
+    {
+        var map = Input.Create2DMap();
+        var result = 0;
+
+        List<(byte y, byte x)> trees = new((int)map.Length / 4);
+        List<byte>[] treesPerColumn = new List<byte>[map.Width - 1];
+        ParsePart2Input(map, trees, treesPerColumn);
 
         foreach (var (y, x) in CollectionsMarshal.AsSpan(trees))
         {
-        //for (int x = 0; x < map.Width - 1; x++) {
-        //    var colA = CollectionsMarshal.AsSpan(treesPerColumn[x]);
-        //    foreach (var y in colA)
-
-            for (int x2 = x + 1; x2 < map.Width - 1; x2++)
+            var row = y + 1;
+            for (int x2 = x + 1; x2 < treesPerColumn.Length && row < map.Height; x2++, row++)
             {
+                var rowSpan = map.GetRowSpan(row);
                 var col = CollectionsMarshal.AsSpan(treesPerColumn[x2]);
-                var w = x2 - x;
 
                 for (int colIdx = col.Length - 1; colIdx >= 0; colIdx--)
                 {
-                    var y2 = col[colIdx];
-                    var h = y2 - y;
+                    var h = col[colIdx] - y;
                     if (h < 0)
                         break;
 
-                    if (map.SafeCheckEqual(y + w, x - h, '#') && map.SafeCheckEqual(y + w + h, x + w - h, '#'))
+                    if (rowSpan.SafeCheckEqual(x - h, (byte)'#') && map.SafeCheckEqual(row + h, x2 - h, '#'))
                         result++;
                 }
             }
