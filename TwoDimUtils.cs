@@ -13,7 +13,7 @@ public interface ITileFilter<T>
     public bool Matches(T tile);
 }
 
-public class TwoDimUtils
+public static class TwoDimUtils
 {
     public static void ForEachNeighbor<TChar, TVisitor>(ref Span2D<TChar> map, ref TVisitor visitor, int y, int x)
         where TVisitor : struct, ITileVisitor<TChar>, allows ref struct
@@ -76,5 +76,24 @@ public class TwoDimUtils
         }
 
         return sum;
+    }
+
+    extension (ReadOnlySpan2D<byte> map)
+    {
+        
+        public bool SafeCheckEqual(int row, int column, char target)
+        {
+            unchecked
+            {
+                if ((uint)row >= (uint)map.Height ||
+                    (uint)column >= (uint)map.Width)
+                {
+                    return false;
+                }
+            }
+            
+
+            return map[row, column] == target;
+        }
     }
 }
