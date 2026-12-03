@@ -14,6 +14,11 @@ Part 1: treesThisRow, Part 2: trees list
 |------- |------------:|---------:|---------:|-------:|----------:|
 | Part1  |    10.75 us | 0.134 us | 0.126 us | 0.0458 |     392 B |
 | Part2  | 1,576.40 us | 6.068 us | 5.067 us | 3.9063 |   33034 B |
+
+Part 2: treesPerColumn, use `byte` in all storages
+| Method | Mean     | Error     | StdDev    | Gen0   | Allocated |
+|------- |---------:|----------:|----------:|-------:|----------:|
+| Part2  | 1.171 ms | 0.0021 ms | 0.0019 ms | 1.9531 |  29.09 KB |
 */
 public class Day03 : AdventBase
 {
@@ -67,7 +72,8 @@ public class Day03 : AdventBase
         var map = Input.Create2DMap();
         var result = 0;
 
-        List<(int y, int x)> trees = [];
+        List<(byte y, byte x)> trees = new((int)map.Length / 4);
+        List<byte>[] treesPerColumn = new List<byte>[map.Width];
         for (int y = 0; y < map.Height; y++)
         {
             var row = map.GetRowSpan(y)[..^1]; // ^1 as we want to skip the newline char.
@@ -75,32 +81,45 @@ public class Day03 : AdventBase
             int startX = row.IndexOf((byte)'#');
             if (startX < 0)
                 continue;
-            trees.Add((y, startX));
+            trees.Add(((byte)y, (byte)startX));
+            ref var columnInfo = ref treesPerColumn[startX];
+            columnInfo ??= new(map.Height);
+            columnInfo.Add((byte)y);
+
             while (true)
             {
                 var nextOffset = row[(startX + 1)..].IndexOf((byte)'#');
                 if (nextOffset < 0)
                     break;
                 startX += nextOffset + 1;
-                trees.Add((y, startX));
+                trees.Add(((byte)y, (byte)startX));
+                columnInfo = ref treesPerColumn[startX]!;
+                columnInfo ??= [];
+                columnInfo.Add((byte)y);
             }
         }
 
-        var treesSpan = CollectionsMarshal.AsSpan(trees);
-        for (int i = 0; i < treesSpan.Length - 1; i++)
+        foreach (var (y, x) in CollectionsMarshal.AsSpan(trees))
         {
-            var (y, x) = treesSpan[i];
-            for (int j = i + 1; j < treesSpan.Length; j++)
+        //for (int x = 0; x < map.Width - 1; x++) {
+        //    var colA = CollectionsMarshal.AsSpan(treesPerColumn[x]);
+        //    foreach (var y in colA)
+
+            for (int x2 = x + 1; x2 < map.Width - 1; x2++)
             {
-                var (y2, x2) = treesSpan[j];
-
+                var col = CollectionsMarshal.AsSpan(treesPerColumn[x2]);
                 var w = x2 - x;
-                if (w < 1)
-                    continue;
-                var h = y2 - y;
 
-                if (map.SafeCheckEqual(y + w, x - h, '#') && map.SafeCheckEqual(y + w + h, x + w - h, '#'))
-                    result++;
+                for (int colIdx = col.Length - 1; colIdx >= 0; colIdx--)
+                {
+                    var y2 = col[colIdx];
+                    var h = y2 - y;
+                    if (h < 0)
+                        break;
+
+                    if (map.SafeCheckEqual(y + w, x - h, '#') && map.SafeCheckEqual(y + w + h, x + w - h, '#'))
+                        result++;
+                }
             }
         }
 
