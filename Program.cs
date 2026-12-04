@@ -70,7 +70,7 @@ AdventBase[] days2026 = [
 
 var days = days2026;
 
-var dayIdx = 1;
+var dayIdx = 3;
 var day = days[dayIdx];
 
 #if DEBUG
