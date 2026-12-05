@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace AoC._2026;
 
 /*
@@ -8,86 +6,102 @@ Initial (bruteforce)
 |------- |--------------:|------------:|------------:|----------:|----------:|---------:|------------:|
 | Part1  |      8.888 us |   0.1768 us |   0.3449 us |    2.3193 |    0.0458 |        - |    19.05 KB |
 | Part2  | 26,278.149 us | 513.8996 us | 844.3519 us | 2937.5000 | 1062.5000 | 625.0000 | 24487.14 KB |
+
+Use ints instead of strings for button operations
+| Method | Mean         | Error      | StdDev     | Gen0      | Gen1     | Gen2     | Allocated |
+|------- |-------------:|-----------:|-----------:|----------:|---------:|---------:|----------:|
+| Part1  |     4.390 us |  0.0876 us |  0.2098 us |    1.5182 |   0.0229 |        - |  12.44 KB |
+| Part2  | 7,729.668 us | 96.2294 us | 90.0131 us | 1421.8750 | 703.1250 | 468.7500 |  10128 KB |
 */
 public class Day05 : AdventBase
 {
-    abstract class Button
+    closed class Button
     {
-        public abstract string Press(string x);
+        public abstract int Press(int x);
     }
 
-    sealed class NumberButton(string number, bool limited) : Button()
+    sealed class NumberButton(int number, bool limited) : Button()
     {
-        public override string Press(string x)
+        public override int Press(int x)
         {
-            if (x == "0")
-                return number;
-            if (limited && x.Length == 4)
+            if (limited && x > 999)
                 return x;
-            return x + number;
+            return x*10 + number;
         }
     }
 
-    sealed class MultNumberButton(long number, bool limited) : Button()
+    sealed class MultNumberButton(int number, bool limited) : Button()
     {
-        public override string Press(string x)
+        public override int Press(int x)
         {
-            var ret = (long.Parse(x) * number).ToString();
+            var ret = x * number;
 
-            return limited && ret.Length > 4 ? x : ret;
+            return limited && ret > 9999 ? x : ret;
         }
     }
 
-    sealed class DivNumberButton(long number) : Button()
+    sealed class DivNumberButton(int number) : Button()
     {
-        public override string Press(string x)
+        public override int Press(int x)
         {
-            return (long.Parse(x) / number).ToString();
+            return x / number;
         }
     }
 
-    sealed class ReplaceNumberButton(char from, char to) : Button()
+    sealed class ReplaceNumberButton(int from, int to) : Button()
     {
-        public override string Press(string x)
+        public override int Press(int x)
         {
-            return x.Replace(from, to);
+            if (x == 0)
+                return from == 0 ? to : 0;
+
+            var result = 0;
+            var powerOfTen = 1;
+            while (x > 0)
+            {
+                var digit = x % 10;
+                if (digit == from)
+                    digit = to;
+                result += powerOfTen * digit;
+                powerOfTen *= 10;
+                x /= 10;
+            }
+
+            return result;
         }
     }
 
     sealed class OctButton(bool limited) : Button()
     {
-        public static string ToOctalString(long value)
+        public static int ToOctal(int n)
         {
-            if (value == 0)
-                return "0";
+            if (n == 0)
+                return 0;
 
-            ulong n = (ulong)value;
-
-            var result = new StringBuilder();
-
+            var result = 0;
+            var powerOfTen = 1;
             while (n > 0)
             {
-                result.Insert(0, (char)('0' + n % 8));
+                result += powerOfTen * (n % 8);
+                powerOfTen *= 10;
                 n /= 8;
             }
 
-            return result.ToString();
+            return result;
         }
 
-        public override string Press(string x)
+        public override int Press(int x)
         {
-            var ret = ToOctalString(long.Parse(x));
-            return limited && ret.Length > 4 ? x : ret;
+            var ret = ToOctal(x);
+            return limited && ret > 9999 ? x : ret;
         }
     }
 
     sealed class BackspaceButton : Button
     {
-        public override string Press(string x)
+        public override int Press(int x)
         {
-            if (x.Length == 1)
-                return "0";
-            return x[..^1];
+            return x / 10;
         }
     }
 
@@ -95,28 +109,28 @@ public class Day05 : AdventBase
         {
             ['o', 'c', 't'] => new OctButton(limited),
             ['b', 'k', 's', 'p'] => new BackspaceButton(),
-            [ '/', .. var rest] => new DivNumberButton(long.Parse(rest)),
-            [ '*', .. var rest] => new MultNumberButton(long.Parse(rest), limited),
-            [ var from, '-', '>', var to] => new ReplaceNumberButton(from, to),
-            _ => new NumberButton(s, limited),
+            [ '/', .. var rest] => new DivNumberButton(int.Parse(rest)),
+            [ '*', .. var rest] => new MultNumberButton(int.Parse(rest), limited),
+            [ var from, '-', '>', var to] => new ReplaceNumberButton(from - '0', to - '0'),
+            _ => new NumberButton(int.Parse(s), limited),
         }).ToList();
 
     protected override object Part1Impl()
     {
         var buttons = ParseButtons(limited: false);
 
-        var afterOne = buttons.Select(b => b.Press("0")).ToHashSet();
+        var afterOne = buttons.Select(b => b.Press(0)).ToHashSet();
         var afterTwo = afterOne.SelectMany(n => buttons.Select(b =>  b.Press(n))).ToHashSet();
         var afterThree = afterTwo.SelectMany(n => buttons.Select(b =>  b.Press(n))).ToHashSet();
 
-        return afterThree.Sum(long.Parse); // 27409
+        return afterThree.Sum(); // 27409
     }
 
     protected override object Part2Impl()
     {
         var buttons = ParseButtons(limited: true);
 
-        var curr = buttons.Select(b => b.Press("0")).ToHashSet();
+        var curr = buttons.Select(b => b.Press(0)).ToHashSet();
 
         var i = 0;
         while (true)
@@ -129,6 +143,6 @@ public class Day05 : AdventBase
             i++;
         }
 
-        return curr.Sum(long.Parse); // 40426197
+        return curr.Sum(); // 40426197
     }
 }
