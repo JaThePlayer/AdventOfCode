@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace AoC._2026;
 
 /*
@@ -12,6 +14,12 @@ Use ints instead of strings for button operations
 |------- |-------------:|-----------:|-----------:|----------:|---------:|---------:|----------:|
 | Part1  |     4.390 us |  0.0876 us |  0.2098 us |    1.5182 |   0.0229 |        - |  12.44 KB |
 | Part2  | 7,729.668 us | 96.2294 us | 90.0131 us | 1421.8750 | 703.1250 | 468.7500 |  10128 KB |
+
+Non-naive search (Visit + seen hashset)
+| Method | Mean       | Error      | StdDev     | Gen0    | Gen1    | Gen2    | Allocated |
+|------- |-----------:|-----------:|-----------:|--------:|--------:|--------:|----------:|
+| Part1  |   2.182 us |  0.0431 us |  0.1040 us |  1.0147 |  0.0191 |       - |   8.29 KB |
+| Part2  | 830.686 us | 14.7117 us | 13.7613 us | 94.7266 | 94.7266 | 94.7266 | 527.24 KB |
 */
 public class Day05 : AdventBase
 {
@@ -118,31 +126,40 @@ public class Day05 : AdventBase
     protected override object Part1Impl()
     {
         var buttons = ParseButtons(limited: false);
+        
+        HashSet<int> seen = [];
+        HashSet<int> lastSeen = [ 0 ];
 
-        var afterOne = buttons.Select(b => b.Press(0)).ToHashSet();
-        var afterTwo = afterOne.SelectMany(n => buttons.Select(b =>  b.Press(n))).ToHashSet();
-        var afterThree = afterTwo.SelectMany(n => buttons.Select(b =>  b.Press(n))).ToHashSet();
+        for (int i = 0; i < 3; i++)
+        {
+            foreach (var number in lastSeen)
+                foreach (var b in buttons)
+                    seen.Add(b.Press(number));
 
-        return afterThree.Sum(); // 27409
+            (seen, lastSeen) = (lastSeen, seen);
+            seen.Clear();
+        }
+
+        return lastSeen.Sum(); // 27409
     }
 
     protected override object Part2Impl()
     {
         var buttons = ParseButtons(limited: true);
+        var seen = new HashSet<int>();
+        var sum = 0;
 
-        var curr = buttons.Select(b => b.Press(0)).ToHashSet();
-
-        var i = 0;
-        while (true)
+        void Visit(int number)
         {
-            var next = curr.SelectMany(n => buttons.Select(b =>  b.Press(n))).ToHashSet();
-
-            if (curr.SetEquals(next))
-                break;
-            curr = next;
-            i++;
+            if (!seen.Add(number))
+                return;
+            sum += number;
+            
+            foreach (var b in buttons)
+                Visit(b.Press(number));
         }
 
-        return curr.Sum(); // 40426197
+        Visit(0);
+        return sum; // 40426197
     }
 }
